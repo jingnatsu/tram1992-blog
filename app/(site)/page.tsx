@@ -17,6 +17,8 @@ const personJsonLd = {
   "@type": "Person",
   name: siteConfig.name,
   jobTitle: siteConfig.role,
+  description: siteConfig.description,
+  ...(siteConfig.avatar && { image: `${siteConfig.url}${siteConfig.avatar}` }),
   email: `mailto:${siteConfig.email}`,
   url: siteConfig.url,
   address: { "@type": "PostalAddress", addressCountry: "VN" },

@@ -14,7 +14,7 @@ interface BlogCardProps {
 export function BlogCard({ post, compact = false }: BlogCardProps) {
   return (
     <article className={cn("sketch sketch-hover group flex w-full flex-col gap-2", compact ? "p-4" : "p-5")}>
-      <div className="flex items-center gap-2 text-base text-muted-foreground">
+      <div className="flex items-center gap-2 text-lg text-muted-foreground">
         <time dateTime={post.date}>{formatDate(post.date)}</time>
         <span aria-hidden="true">·</span>
         <span>{post.readingTimeMinutes} min read</span>

@@ -32,7 +32,7 @@ export function TimelineItem({ item }: { item: TimelineItemData }) {
         <article aria-labelledby={headingId} className="space-y-3">
           <header className="space-y-2">
             <div className="flex flex-wrap items-center gap-3">
-              <time dateTime={String(period.year)} className="font-mono text-sm text-muted-foreground">
+              <time dateTime={String(period.year)} className="font-mono text-base text-muted-foreground">
                 {formatPeriod(period)}
               </time>
               <StatusBadge status={status} />

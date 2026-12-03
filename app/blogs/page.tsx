@@ -17,6 +17,11 @@ export const metadata: Metadata = {
     title: "Articles",
     description: "Notes on frontend development, React, Next.js and TypeScript.",
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Articles",
+    description: "Notes on frontend development, React, Next.js and TypeScript.",
+  },
 };
 
 export default async function BlogsPage() {

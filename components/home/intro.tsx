@@ -52,7 +52,7 @@ function OpenToWorkBadge() {
       href={siteConfig.hireMeUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="sketch sketch-hover inline-flex w-fit items-center gap-2 px-3 text-base outline-none [--sketch-bg:var(--highlight-alt)] hover:[--sketch-bg:var(--highlight)] focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="sketch sketch-hover inline-flex w-fit items-center gap-2 px-3 text-lg outline-none [--sketch-bg:var(--highlight-alt)] hover:[--sketch-bg:var(--highlight)] focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <span className="relative flex size-2" aria-hidden="true">
         <span className="absolute inline-flex size-full animate-ping rounded-full bg-green-600 opacity-75 motion-reduce:animate-none" />

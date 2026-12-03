@@ -24,7 +24,7 @@ function TechList({ items, duplicate = false }: { items: TechSlug[]; duplicate?:
         if (!tech) return null;
         const { name, Icon } = tech;
         return (
-          <li key={slug} className="sketch flex items-center gap-1.5 px-2.5 text-base whitespace-nowrap">
+          <li key={slug} className="sketch flex items-center gap-1.5 px-2.5 text-lg whitespace-nowrap">
             <Icon className="size-4" />
             {name}
           </li>
@@ -40,8 +40,6 @@ export function TechMarquee({ items, className }: TechMarqueeProps) {
 
   return (
     <div
-      role="group"
-      aria-label="Tech stack"
       className={cn(
         "group/marquee overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] motion-reduce:[mask-image:none]",
         className
