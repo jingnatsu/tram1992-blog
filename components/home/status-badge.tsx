@@ -15,8 +15,8 @@ export function StatusBadge({ status }: { status: ProjectStatus }) {
   const { label, emoji, className } = style;
 
   return (
-    <span className={cn("sketch inline-flex items-center gap-1.5 px-2 text-base leading-7", className)}>
-      <span aria-hidden="true" className="text-sm">
+    <span className={cn("sketch inline-flex items-center gap-1.5 px-2 text-lg leading-7", className)}>
+      <span aria-hidden="true" className="text-base">
         {emoji}
       </span>
       {label}

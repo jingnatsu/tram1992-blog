@@ -43,7 +43,7 @@ function useActiveHeading(idsKey: string) {
 
 function TocList({ headings, activeId }: { headings: TocHeading[]; activeId: string | null }) {
   return (
-    <ol className="space-y-0.5 text-base">
+    <ol className="space-y-0.5 text-lg">
       {headings.map((heading) => (
         <li key={heading.id} className={cn(heading.level === 3 && "pl-3")}>
           <a
@@ -71,7 +71,7 @@ export function TableOfContents({ headings, variant, className }: TableOfContent
     return (
       <details className={cn("sketch p-4", className)}>
         <summary className="cursor-pointer font-display text-xl">On this page</summary>
-        <nav aria-label="Table of contents" className="mt-3">
+        <nav aria-label="On this page" className="mt-3">
           <TocList headings={headings} activeId={activeId} />
         </nav>
       </details>
