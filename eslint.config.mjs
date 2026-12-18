@@ -34,6 +34,8 @@ const eslintConfig = defineConfig([
       "jsx-a11y/prefer-tag-over-role": "error",
       "jsx-a11y/scope": "error",
       "jsx-a11y/tabindex-no-positive": "error",
+      // Props a component declares but never reads (see "Component props" in AGENTS.md).
+      "react/no-unused-prop-types": "error",
     },
   },
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),

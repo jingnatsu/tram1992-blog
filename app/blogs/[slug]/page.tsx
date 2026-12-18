@@ -36,11 +36,13 @@ export async function generateMetadata({ params }: PostPageProps): Promise<Metad
     alternates: { canonical: url },
     openGraph: {
       type: "article",
+      locale: "en_US",
       url,
       siteName: siteConfig.name,
       title: post.title,
       description: post.excerpt,
       publishedTime: post.date,
+      modifiedTime: post.updatedAt,
       authors: [siteConfig.name],
       tags: post.tags,
     },
@@ -60,13 +62,15 @@ export default async function PostPage({ params }: PostPageProps) {
     headline: post.title,
     description: post.excerpt,
     datePublished: post.date,
-    dateModified: post.date,
+    dateModified: post.updatedAt,
+    inLanguage: "en",
     keywords: post.tags.join(", "),
     url: postUrl,
     mainEntityOfPage: { "@type": "WebPage", "@id": postUrl },
     image: `${postUrl}/opengraph-image`,
     author: { "@type": "Person", name: siteConfig.name, url: siteConfig.url },
     publisher: { "@type": "Person", name: siteConfig.name, url: siteConfig.url },
+    isPartOf: { "@type": "Blog", "@id": `${siteConfig.url}/blogs#blog` },
   };
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
@@ -79,7 +83,9 @@ export default async function PostPage({ params }: PostPageProps) {
   };
 
   return (
-    <div className="py-8 sm:py-12 lg:grid lg:grid-cols-[minmax(0,1fr)_13rem] lg:gap-10">
+    <div
+      className="pt-2 pb-8 sm:pt-4 sm:pb-12 lg:wide-breakout lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-16"
+    >
       <JsonLd data={postJsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
       <article className="min-w-0">
@@ -91,7 +97,7 @@ export default async function PostPage({ params }: PostPageProps) {
             <ArrowLeft className="size-4" aria-hidden="true" />
             All articles
           </Link>
-          <h1 className="text-4xl leading-tight text-balance sm:text-5xl">
+          <h1 className="text-4xl leading-tight text-pretty sm:text-5xl">
             {post.title}
           </h1>
           <div className="flex items-center gap-2 text-muted-foreground">
@@ -104,7 +110,7 @@ export default async function PostPage({ params }: PostPageProps) {
 
         <TableOfContents headings={headings} variant="inline" className="mt-8 lg:hidden" />
 
-        <div className="prose prose-2xl mt-8 max-w-none prose-headings:scroll-mt-8 prose-headings:font-display prose-headings:font-normal prose-h2:text-4xl prose-h3:text-3xl prose-a:decoration-wavy prose-a:decoration-brand/60 prose-a:underline-offset-6 prose-a:hover:bg-highlight prose-strong:bg-highlight-alt/70 prose-strong:px-1 prose-code:rounded-sm prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:text-[0.85em] prose-code:font-normal prose-code:before:content-none prose-code:after:content-none prose-pre:border-2 prose-pre:border-dotted prose-pre:border-border prose-pre:text-base prose-pre:leading-7 [&_pre_code]:bg-transparent [&_pre_code]:p-0">
+        <div className="prose prose-2xl mt-8 max-w-none prose-p:text-justify prose-p:hyphens-auto prose-li:text-justify prose-li:hyphens-auto prose-code:hyphens-none prose-headings:scroll-mt-8 prose-headings:font-display prose-headings:font-normal prose-h2:text-4xl prose-h3:text-3xl prose-a:decoration-wavy prose-a:decoration-brand/60 prose-a:underline-offset-6 prose-a:hover:bg-highlight prose-strong:bg-highlight-alt/70 prose-strong:px-1 prose-code:rounded-sm prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:text-[0.85em] prose-code:font-normal prose-code:before:content-none prose-code:after:content-none prose-pre:border-2 prose-pre:border-dotted prose-pre:border-border prose-pre:text-base prose-pre:leading-7 [&_pre_code]:bg-transparent [&_pre_code]:p-0">
           <MdxContent source={post.content} />
         </div>
       </article>

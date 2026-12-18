@@ -5,11 +5,6 @@ import { cn } from "@/lib/utils";
 
 const techIconMap = new Map(Object.entries(techIcons));
 
-interface TechMarqueeProps {
-  items: TechSlug[];
-  className?: string;
-}
-
 function TechList({ items, duplicate = false }: { items: TechSlug[]; duplicate?: boolean }) {
   return (
     <ul
@@ -35,16 +30,11 @@ function TechList({ items, duplicate = false }: { items: TechSlug[]; duplicate?:
 }
 
 /** Infinite horizontal tech-stack ticker. Pauses on hover; static for reduced motion. */
-export function TechMarquee({ items, className }: TechMarqueeProps) {
+export function TechMarquee({ items }: { items: TechSlug[] }) {
   const style = { "--marquee-duration": `${Math.max(items.length * 4, 16)}s` } as CSSProperties;
 
   return (
-    <div
-      className={cn(
-        "group/marquee overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] motion-reduce:[mask-image:none]",
-        className
-      )}
-    >
+    <div className="group/marquee overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] motion-reduce:[mask-image:none]">
       <div
         style={style}
         className="flex w-max animate-marquee group-hover/marquee:[animation-play-state:paused] motion-reduce:w-auto motion-reduce:animate-none"

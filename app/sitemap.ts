@@ -7,7 +7,8 @@ export const revalidate = 60;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = await getAllPosts();
-  const latestPostDate = posts[0]?.date;
+  // Newest edit across all posts: the listing and home page change whenever any post does.
+  const latestPostDate = posts.map((post) => post.updatedAt).sort().at(-1);
 
   return [
     { url: siteConfig.url, lastModified: latestPostDate, changeFrequency: "monthly", priority: 1 },
@@ -19,7 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     ...posts.map((post) => ({
       url: `${siteConfig.url}/blogs/${post.slug}`,
-      lastModified: post.date,
+      lastModified: post.updatedAt,
       changeFrequency: "yearly" as const,
       priority: 0.6,
     })),

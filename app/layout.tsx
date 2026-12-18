@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Caveat_Brush, Fira_Code, Patrick_Hand } from "next/font/google";
+import { Caveat_Brush, Fira_Code, Playpen_Sans } from "next/font/google";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -9,9 +9,9 @@ import { siteConfig } from "@/data/site";
 import "./globals.css";
 
 // Handwritten body text, brush-lettered headings, and a code font.
-const hand = Patrick_Hand({
+// Playpen Sans is a variable font built for legible handwriting.
+const hand = Playpen_Sans({
   variable: "--font-hand",
-  weight: "400",
   subsets: ["latin", "latin-ext", "vietnamese"],
 });
 
@@ -55,7 +55,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf6f0" },
+    { media: "(prefers-color-scheme: light)", color: "#f9f3e3" },
     { media: "(prefers-color-scheme: dark)", color: "#1f2523" },
   ],
 };
@@ -72,7 +72,9 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${hand.variable} ${brush.variable} ${code.variable}`}
     >
-      <body className="antialiased">
+      {/* Extensions (e.g. ColorZilla's cz-shortcut-listen) add attributes to <body> before hydration.
+          This only silences mismatches on <body>'s own attributes, not its children. */}
+      <body className="antialiased" suppressHydrationWarning>
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-sm focus:bg-highlight-alt focus:px-3 focus:py-2 focus:ring-2 focus:ring-ring"

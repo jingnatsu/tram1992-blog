@@ -6,8 +6,18 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Breaks out of the site's max-w-4xl column to min(72rem, viewport - 3rem), centered.
+ * Used by blog post pages so the article and its TOC get more room.
+ */
+@utility wide-breakout {
+  margin-inline: calc(50% - min(36rem, 50vw - 1.5rem));
+}
+
 @theme inline {
   --animate-marquee: marquee var(--marquee-duration, 30s) linear infinite;
+  --animate-sand-fall: sand-fall 0.3s linear infinite;
+  --animate-grain-hop: grain-hop 0.75s ease-out infinite;
   --font-sans: var(--font-hand), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-brush), var(--font-hand), cursive;
   --font-heading: var(--font-display);
@@ -45,33 +55,34 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Light: cream notebook paper. */
+/* Light: soft aged-yellow notebook paper. */
 :root {
-  --background: #faf6f0;
+  --background: #f9f3e3;
   --foreground: #3f3d3d;
-  --card: #eae6e0;
+  --card: #f0e7d1;
   --card-foreground: #3f3d3d;
-  --card-hover: #dad6d0;
-  --popover: #faf6f0;
+  --card-hover: #e4d9bd;
+  --popover: #f9f3e3;
   --popover-foreground: #3f3d3d;
   --primary: #3f3d3d;
-  --primary-foreground: #faf6f0;
-  --secondary: #eae6e0;
+  --primary-foreground: #f9f3e3;
+  --secondary: #f0e7d1;
   --secondary-foreground: #3f3d3d;
-  --muted: #eae6e0;
+  --muted: #f0e7d1;
   --muted-foreground: #615f5f; /* 5.7:1 on paper */
-  --accent: #dad6d0;
+  --accent: #e4d9bd;
   --accent-foreground: #3f3d3d;
   --destructive: #c0392b;
   --border: #5f4f6f;
   --input: #8f8f9f;
   --ring: #2563eb;
   --radius: 0.25rem;
-  --brand: #1d4ed8; /* text-safe blue (6.9:1 on paper) */
-  --brand-foreground: #faf6f0;
+  --brand: #1d4ed8; /* text-safe blue (6.1:1 on paper) */
+  --brand-foreground: #f9f3e3;
   --highlight: #93c5fd; /* marker: blue */
   --highlight-alt: #f0e080; /* marker: yellow */
-  --paper-line: #a5f3ff;
+  --paper-line: #ece0c2;
+  --note: #fbf1b4; /* sticky note */
 }
 
 /* Dark: chalkboard. Markers are translucent so light text stays readable on them. */
@@ -100,6 +111,7 @@
   --highlight: rgb(96 165 250 / 0.4);
   --highlight-alt: rgb(240 224 128 / 0.3);
   --paper-line: rgb(255 255 255 / 0.06);
+  --note: #3a3a2c;
 }
 
 @layer base {
@@ -112,7 +124,7 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-size: 1.25rem;
+    font-size: 1.125rem; /* Playpen Sans runs large: 18px body */
     line-height: 2rem;
     /* Ruled notebook lines every 32px, matching the base line-height. */
     background-image: linear-gradient(
@@ -253,6 +265,11 @@
   --tw-prose-td-borders: var(--input);
 }
 
+/* Playpen Sans runs large: article body at 22px instead of prose-2xl's 24px. */
+.prose-2xl {
+  font-size: 1.375rem;
+}
+
 @keyframes wave {
   0%, 60%, 100% {
     transform: rotate(0deg);
@@ -269,6 +286,82 @@
   50% {
     transform: rotate(10deg);
   }
+}
+
+/* Hourglass on /blogs: the falling sand stream and grains hopping off the pile. */
+@keyframes sand-fall {
+  to {
+    stroke-dashoffset: -8;
+  }
+}
+
+@keyframes grain-hop {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 0.5), -4px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), 1px);
+  }
+}
+
+/*
+ * Notebook doodle on /blogs (one 9s loop): a pencil writes three lines (0-58%),
+ * lifts away, and the page turns over the spine (60-80%).
+ */
+@keyframes book-line-1 {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  18%, 59.9% { stroke-dashoffset: 0; opacity: 1; }
+  60%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes book-line-2 {
+  0%, 20% { stroke-dashoffset: 1; opacity: 1; }
+  38%, 59.9% { stroke-dashoffset: 0; opacity: 1; }
+  60%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes book-line-3 {
+  0%, 40% { stroke-dashoffset: 1; opacity: 1; }
+  58%, 59.9% { stroke-dashoffset: 0; opacity: 1; }
+  60%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes book-flip {
+  0%, 59.9% { opacity: 0; transform: scaleX(1); }
+  60% { opacity: 1; transform: scaleX(1); }
+  67% { transform: scaleX(0.45) skewY(-7deg); }
+  70% { transform: scaleX(0.03) skewY(-9deg); }
+  73% { transform: scaleX(-0.45) skewY(7deg); }
+  80% { opacity: 1; transform: scaleX(-1); }
+  80.1%, 100% { opacity: 0; transform: scaleX(-1); }
+}
+
+@keyframes book-shade {
+  0%, 60% { opacity: 0; }
+  70% { opacity: 0.22; }
+  80%, 100% { opacity: 0; }
+}
+
+@keyframes book-pen {
+  0% { transform: translate(66px, 28px); }
+  18% { transform: translate(104px, 28px); }
+  20% { transform: translate(66px, 36px); }
+  38% { transform: translate(104px, 36px); }
+  40% { transform: translate(66px, 44px); }
+  58% { transform: translate(98px, 44px); }
+  64%, 92% { transform: translate(112px, 18px) rotate(14deg); }
+  100% { transform: translate(66px, 28px); }
+}
+
+@keyframes pen-scribble {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.2px); }
 }
 
 @keyframes marquee {
