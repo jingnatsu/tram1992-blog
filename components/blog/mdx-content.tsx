@@ -4,6 +4,7 @@ import { MDXRemote } from "next-mdx-remote/rsc";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 import rehypeSlug from "rehype-slug";
+import remarkGfm from "remark-gfm";
 
 function MdxLink({ href = "", children, ...props }: ComponentProps<"a">) {
   if (href.startsWith("/")) {
@@ -42,6 +43,8 @@ export function MdxContent({ source }: { source: string }) {
           // Posts come from the back office as plain Markdown: parse as "md" so
           // characters like "<" or "{" in prose can't break the page like MDX would.
           format: "md",
+          // GFM adds tables, strikethrough, task lists and autolinks.
+          remarkPlugins: [remarkGfm],
           rehypePlugins: [
             rehypeSlug,
             [

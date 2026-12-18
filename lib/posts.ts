@@ -14,6 +14,8 @@ export interface PostMeta {
   title: string;
   /** ISO date string, YYYY-MM-DD */
   date: string;
+  /** ISO timestamp of the last edit; falls back to `date` when the API omits it. */
+  updatedAt: string;
   excerpt: string;
   tags: string[];
   readingTimeMinutes: number;
@@ -57,7 +59,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** Validates one item from the API; returns null (and logs) for malformed data. */
 function toPostMeta(value: unknown): PostMeta | null {
   if (!isRecord(value)) return null;
-  const { slug, title, date, excerpt, tags, readingTimeMinutes } = value;
+  const { slug, title, date, updatedAt, excerpt, tags, readingTimeMinutes } = value;
 
   if (
     typeof slug !== "string" ||
@@ -74,6 +76,10 @@ function toPostMeta(value: unknown): PostMeta | null {
     slug,
     title,
     date,
+    // The publish date is editable in the back office, so an edit can predate it; never
+    // report a modified date earlier than the published one.
+    updatedAt:
+      typeof updatedAt === "string" && Date.parse(updatedAt) >= Date.parse(date) ? updatedAt : date,
     excerpt: typeof excerpt === "string" ? excerpt : "",
     tags: Array.isArray(tags) ? tags.filter((t): t is string => typeof t === "string") : [],
     readingTimeMinutes:
