@@ -7,32 +7,49 @@ import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 
 const SAFE_EXTERNAL_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
+const SCHEME_PREFIX_RE = /^[a-zA-Z][a-zA-Z\d+\-.]*:/;
+const DUMMY_BASE = "https://example.invalid";
 
-function isSafeExternalHref(href: string): boolean {
+function classifyHref(href: string): "hash" | "relative" | "external" | "unsafe" {
+  const trimmed = href.trim();
+  if (!trimmed) return "unsafe";
+  if (trimmed.startsWith("#")) return "hash";
+
+  if (!trimmed.startsWith("//") && !SCHEME_PREFIX_RE.test(trimmed)) {
+    try {
+      const resolved = new URL(trimmed, DUMMY_BASE);
+      return resolved.origin === DUMMY_BASE ? "relative" : "unsafe";
+    } catch {
+      return "unsafe";
+    }
+  }
+
   try {
-    const parsed = new URL(href);
-    return SAFE_EXTERNAL_PROTOCOLS.has(parsed.protocol);
+    const parsed = new URL(trimmed, DUMMY_BASE);
+    return SAFE_EXTERNAL_PROTOCOLS.has(parsed.protocol) ? "external" : "unsafe";
   } catch {
-    return false;
+    return "unsafe";
   }
 }
 
 function MdxLink({ href = "", children, ...props }: ComponentProps<"a">) {
-  if (href.startsWith("/") && !href.startsWith("//")) {
+  const kind = classifyHref(href);
+
+  if (kind === "relative") {
     return (
       <Link href={href} {...props}>
         {children}
       </Link>
     );
   }
-  if (href.startsWith("#")) {
+  if (kind === "hash") {
     return (
       <a href={href} {...props}>
         {children}
       </a>
     );
   }
-  if (!isSafeExternalHref(href)) {
+  if (kind === "unsafe") {
     return <span>{children}</span>;
   }
   return (

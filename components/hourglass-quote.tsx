@@ -123,28 +123,60 @@ function Hourglass({ progress, flipping }: { progress: number; flipping: boolean
 }
 
 /**
- * Drives the hourglass from the wall clock: `progress` is the current minute's seconds (0-1).
- * At the top of every minute it flips and picks a new random quote.
+ * Tracks whether the element is currently laid out (non-zero box).
+ * Pauses clock/quote timers when CSS hides the component (e.g. `hidden md:flex` on mobile).
  */
-function useHourglassClock() {
-  const reduceMotion = useReducedMotion();
-  const [progress, setProgress] = useState(0);
-  // Current time (ms); null until mounted, since the server cannot know the visitor's clock.
-  const [now, setNow] = useState<number | null>(null);
-  const [flipping, setFlipping] = useState(false);
-  // Index 0 on the server and first paint; randomized on the first frame to avoid a hydration mismatch.
-  const [quoteIndex, setQuoteIndex] = useState(0);
-  const minuteRef = useRef<number | null>(null);
-  const flippingRef = useRef(false);
+function useElementVisible(ref: React.RefObject<HTMLElement | null>) {
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    let frame = 0;
-    let flipTimer: number | undefined;
+    const el = ref.current;
+    if (!el) return;
 
-    const tick = () => {
+    const update = (width: number, height: number) => {
+      setVisible(width > 0 && height > 0);
+    };
+
+    const rect = el.getBoundingClientRect();
+    const initTimer = window.setTimeout(() => update(rect.width, rect.height), 0);
+
+    if (typeof ResizeObserver === "undefined") {
+      return () => window.clearTimeout(initTimer);
+    }
+
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      update(entry.contentRect.width, entry.contentRect.height);
+    });
+    observer.observe(el);
+
+    return () => {
+      window.clearTimeout(initTimer);
+      observer.disconnect();
+    };
+  }, [ref]);
+
+  return visible;
+}
+
+/**
+ * Picks a new random quote once per minute while `enabled` is true.
+ * Isolated from per-second clock state so `AnimatedQuote` only renders once a minute.
+ */
+function useMinuteQuote(enabled: boolean) {
+  // Index 0 on the server and first paint; randomized after mount to avoid a hydration mismatch.
+  const [quoteIndex, setQuoteIndex] = useState(0);
+  const minuteRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    let timer = 0;
+
+    const scheduleNext = () => {
       const now = Date.now();
       const minute = Math.floor(now / 60_000);
-      const elapsed = (now % 60_000) / 1000;
 
       if (minuteRef.current === null) {
         minuteRef.current = minute;
@@ -152,6 +184,46 @@ function useHourglassClock() {
       } else if (minute !== minuteRef.current) {
         minuteRef.current = minute;
         setQuoteIndex(randomOtherIndex);
+      }
+
+      const msUntilNextMinute = 60_000 - (now % 60_000);
+      timer = window.setTimeout(scheduleNext, msUntilNextMinute);
+    };
+
+    timer = window.setTimeout(scheduleNext, 0);
+    return () => window.clearTimeout(timer);
+  }, [enabled]);
+
+  return quoteIndex;
+}
+
+/**
+ * Drives the hourglass and digital clock once per second (aligned to wall-clock seconds),
+ * pausing completely when `enabled` is false.
+ */
+function useSecondClock(enabled: boolean, reduceMotion: boolean | null) {
+  const [progress, setProgress] = useState(0);
+  // Current time (ms); null until mounted, since the server cannot know the visitor's clock.
+  const [now, setNow] = useState<number | null>(null);
+  const [flipping, setFlipping] = useState(false);
+  const minuteRef = useRef<number | null>(null);
+  const flippingRef = useRef(false);
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    let tickTimer = 0;
+    let flipTimer: number | undefined;
+
+    const tick = () => {
+      const current = Date.now();
+      const minute = Math.floor(current / 60_000);
+      const elapsedSeconds = Math.floor((current % 60_000) / 1000);
+
+      if (minuteRef.current === null) {
+        minuteRef.current = minute;
+      } else if (minute !== minuteRef.current) {
+        minuteRef.current = minute;
         if (!reduceMotion) {
           // Freeze the sand (bottom full) while the glass turns over; once it lands
           // upside down it looks exactly like a fresh, top-full minute.
@@ -164,21 +236,23 @@ function useHourglassClock() {
         }
       }
 
-      if (!flippingRef.current) setProgress(elapsed / 60);
-      setNow(now);
-      frame = requestAnimationFrame(tick);
+      if (!flippingRef.current) setProgress(elapsedSeconds / 60);
+      setNow(current);
+
+      const msUntilNextSecond = 1000 - (current % 1000);
+      tickTimer = window.setTimeout(tick, msUntilNextSecond);
     };
 
-    frame = requestAnimationFrame(tick);
+    tickTimer = window.setTimeout(tick, 0);
     return () => {
-      cancelAnimationFrame(frame);
+      window.clearTimeout(tickTimer);
       window.clearTimeout(flipTimer);
       flippingRef.current = false;
     };
-  }, [reduceMotion]);
+  }, [enabled, reduceMotion]);
 
   const clock = now === null ? null : formatClock(new Date(now));
-  return { reduceMotion, progress, clock, flipping, quoteIndex };
+  return { progress, clock, flipping };
 }
 
 function formatClock(date: Date) {
@@ -359,24 +433,50 @@ function BookDoodle() {
   );
 }
 
+function HourglassTimepiece({
+  enabled,
+  reduceMotion,
+  hourglassClassName,
+}: {
+  enabled: boolean;
+  reduceMotion: boolean | null;
+  hourglassClassName: string;
+}) {
+  const { progress, clock, flipping } = useSecondClock(enabled, reduceMotion);
+
+  return (
+    <>
+      <Floating reduceMotion={reduceMotion} className={hourglassClassName}>
+        <Hourglass progress={progress} flipping={flipping} />
+      </Floating>
+      <ClockLabel clock={clock} />
+    </>
+  );
+}
+
 /**
  * Banner for the top of /blogs: an hourglass whose sand is the current minute's seconds,
  * beside a quote about time that changes on every flip.
  */
 export function HourglassHero() {
-  const { reduceMotion, progress, clock, flipping, quoteIndex } = useHourglassClock();
+  const containerRef = useRef<HTMLElement>(null);
+  const visible = useElementVisible(containerRef);
+  const reduceMotion = useReducedMotion();
+  const quoteIndex = useMinuteQuote(visible);
 
   return (
     <LazyMotion features={domAnimation} strict>
       <section
+        ref={containerRef}
         aria-label="Quote of the minute"
         className="sketch flex items-center gap-5 px-5 py-2.5 sm:gap-8 sm:px-8"
       >
         <div className="flex shrink-0 flex-col items-center gap-1">
-          <Floating reduceMotion={reduceMotion} className="h-20 w-[3.4rem] sm:h-[5.5rem] sm:w-[3.75rem]">
-            <Hourglass progress={progress} flipping={flipping} />
-          </Floating>
-          <ClockLabel clock={clock} />
+          <HourglassTimepiece
+            enabled={visible}
+            reduceMotion={reduceMotion}
+            hourglassClassName="h-20 w-[3.4rem] sm:h-[5.5rem] sm:w-[3.75rem]"
+          />
         </div>
 
         <div className="relative min-w-0 flex-1 pl-8 sm:pl-10">
@@ -414,11 +514,15 @@ function noteQuoteSize(text: string) {
 }
 
 export function HourglassNote() {
-  const { reduceMotion, progress, clock, flipping, quoteIndex } = useHourglassClock();
+  const containerRef = useRef<HTMLElement>(null);
+  const visible = useElementVisible(containerRef);
+  const reduceMotion = useReducedMotion();
+  const quoteIndex = useMinuteQuote(visible);
 
   return (
     <LazyMotion features={domAnimation} strict>
       <aside
+        ref={containerRef}
         aria-label="Quote of the minute"
         // Fills the empty space under the photo; on phones the column stacks, so it is hidden there.
         className="sketch relative hidden h-68 w-52 -rotate-2 flex-col items-center gap-3 px-4 pt-6 pb-4 text-center [--sketch-bg:var(--note)] drop-shadow-[2px_3px_0_rgb(0_0_0/0.08)] md:flex"
@@ -429,10 +533,11 @@ export function HourglassNote() {
           className="absolute -top-3 left-1/2 h-6 w-20 -translate-x-1/2 -rotate-3 bg-white/55 shadow-sm dark:bg-white/15"
         />
         <div className="flex items-end gap-2">
-          <Floating reduceMotion={reduceMotion} className="h-20 w-[3.4rem]">
-            <Hourglass progress={progress} flipping={flipping} />
-          </Floating>
-          <ClockLabel clock={clock} />
+          <HourglassTimepiece
+            enabled={visible}
+            reduceMotion={reduceMotion}
+            hourglassClassName="h-20 w-[3.4rem]"
+          />
         </div>
         {/* Fills the rest of the fixed-height note, so a longer or shorter quote never resizes it. */}
         <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
