@@ -7,10 +7,9 @@ export const alt = `Article on ${siteConfig.name}'s blog`;
 export const size = ogImageSize;
 export const contentType = ogImageContentType;
 
-export const revalidate = 60;
-
 export async function generateStaticParams() {
-  return (await getAllPosts()).map(({ slug }) => ({ slug }));
+  const posts = await getAllPosts();
+  return posts.length > 0 ? posts.map(({ slug }) => ({ slug })) : [{ slug: "_" }];
 }
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {

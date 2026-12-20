@@ -1,8 +1,12 @@
+import { cacheLife } from "next/cache";
 import Link from "next/link";
 
 import { siteConfig } from "@/data/site";
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  "use cache";
+  cacheLife("days");
+
   return (
     <footer className="mt-16 flex flex-col gap-2 border-t-2 border-dotted border-border py-8 text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
       <p>

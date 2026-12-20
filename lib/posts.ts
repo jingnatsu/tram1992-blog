@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cache } from "react";
+import { cacheLife, cacheTag } from "next/cache";
 
 import { type Post, type PostMeta, postMetaSchema, postSchema, slugSchema } from "@/lib/schemas/post";
 
@@ -8,10 +8,9 @@ export type { Post, PostMeta };
 
 /**
  * Posts are written in the tram-1992-bo back office ("Dev blog") and served by
- * its public API. Pages revalidate every REVALIDATE_SECONDS, so new or edited
- * posts show up without a redeploy.
+ * its public API. Cached functions revalidate on the "minutes" profile (60s)
+ * or immediately when the "posts" tag is invalidated.
  */
-const REVALIDATE_SECONDS = 60;
 
 function apiUrl(path: string) {
   const base = process.env.BLOG_API_URL?.replace(/\/$/, "");
@@ -40,7 +39,6 @@ async function fetchJson(path: string): Promise<unknown> {
   try {
     const res = await fetch(url, {
       signal: AbortSignal.timeout(5000),
-      next: { revalidate: REVALIDATE_SECONDS, tags: ["posts"] },
     });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -53,7 +51,11 @@ async function fetchJson(path: string): Promise<unknown> {
 }
 
 /** All published posts (without content), newest first. */
-export const getAllPosts = cache(async (): Promise<PostMeta[]> => {
+export async function getAllPosts(): Promise<PostMeta[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("posts");
+
   const data = await fetchJson("");
   if (!Array.isArray(data)) return [];
 
@@ -61,13 +63,17 @@ export const getAllPosts = cache(async (): Promise<PostMeta[]> => {
     .map(toPostMeta)
     .filter((post): post is PostMeta => post !== null)
     .sort((a, b) => b.date.localeCompare(a.date));
-});
+}
 
 export async function getLatestPosts(count = 3): Promise<PostMeta[]> {
   return (await getAllPosts()).slice(0, count);
 }
 
-export const getPostBySlug = cache(async (slug: string): Promise<Post | null> => {
+export async function getPostBySlug(slug: string): Promise<Post | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("posts");
+
   if (!slugSchema.safeParse(slug).success) return null;
 
   const data = await fetchJson(`/${slug}`);
@@ -75,4 +81,4 @@ export const getPostBySlug = cache(async (slug: string): Promise<Post | null> =>
   if (!parsed.success) return null;
 
   return parsed.data;
-});
+}

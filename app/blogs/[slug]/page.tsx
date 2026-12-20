@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { MdxContent } from "@/components/blog/mdx-content";
 import { PostTags } from "@/components/blog/post-tags";
@@ -16,12 +17,9 @@ interface PostPageProps {
   params: Promise<{ slug: string }>;
 }
 
-// Posts published after the build are rendered on first request, then cached (ISR).
-export const dynamicParams = true;
-export const revalidate = 60;
-
 export async function generateStaticParams() {
-  return (await getAllPosts()).map(({ slug }) => ({ slug }));
+  const posts = await getAllPosts();
+  return posts.length > 0 ? posts.map(({ slug }) => ({ slug })) : [{ slug: "_" }];
 }
 
 export async function generateMetadata({ params }: PostPageProps): Promise<Metadata> {
@@ -50,7 +48,27 @@ export async function generateMetadata({ params }: PostPageProps): Promise<Metad
   };
 }
 
-export default async function PostPage({ params }: PostPageProps) {
+function PostPageFallback() {
+  return (
+    <div className="pt-2 pb-8 sm:pt-4 sm:pb-12">
+      <div className="space-y-4">
+        <div className="h-5 w-24 animate-pulse rounded-sm bg-muted" />
+        <div className="h-12 w-3/4 animate-pulse rounded-sm bg-muted" />
+        <div className="h-4 w-40 animate-pulse rounded-sm bg-muted" />
+      </div>
+    </div>
+  );
+}
+
+export default function PostPage({ params }: PostPageProps) {
+  return (
+    <Suspense fallback={<PostPageFallback />}>
+      <PostArticle params={params} />
+    </Suspense>
+  );
+}
+
+async function PostArticle({ params }: PostPageProps) {
   const post = await getPostBySlug((await params).slug);
   if (!post) notFound();
 

@@ -1,3 +1,5 @@
+import { cacheLife, cacheTag } from "next/cache";
+
 import { Interests } from "@/components/home/interests";
 import { Intro } from "@/components/home/intro";
 import { LatestPosts } from "@/components/home/latest-posts";
@@ -9,9 +11,6 @@ import { JsonLd } from "@/components/json-ld";
 import { siteConfig } from "@/data/site";
 import { timeline } from "@/data/timeline";
 import { getLatestPosts } from "@/lib/posts";
-
-// Re-fetch the latest posts from the back office at most once a minute.
-export const revalidate = 60;
 
 const personJsonLd = {
   "@context": "https://schema.org",
@@ -37,6 +36,10 @@ const websiteJsonLd = {
 };
 
 export default async function HomePage() {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("posts");
+
   const latestPosts = await getLatestPosts(3);
 
   return (

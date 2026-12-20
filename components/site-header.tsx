@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { NavLink } from "@/components/nav-link";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -22,10 +23,26 @@ export function SiteHeader() {
       </Link>
 
       <nav aria-label="Main" className="flex items-center gap-2 font-display text-xl sm:gap-4">
-        <NavLink href="/" exact>
-          Home
-        </NavLink>
-        <NavLink href="/blogs">Blog</NavLink>
+        <Suspense
+          fallback={
+            <Link href="/" className="hl-link plain">
+              Home
+            </Link>
+          }
+        >
+          <NavLink href="/" exact>
+            Home
+          </NavLink>
+        </Suspense>
+        <Suspense
+          fallback={
+            <Link href="/blogs" className="hl-link plain">
+              Blog
+            </Link>
+          }
+        >
+          <NavLink href="/blogs">Blog</NavLink>
+        </Suspense>
         <a href={`mailto:${siteConfig.email}`} className="hl-link alt plain">
           Contact
         </a>

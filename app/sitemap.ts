@@ -1,11 +1,14 @@
 import type { MetadataRoute } from "next";
+import { cacheLife, cacheTag } from "next/cache";
 
 import { siteConfig } from "@/data/site";
 import { getAllPosts } from "@/lib/posts";
 
-export const revalidate = 60;
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("posts");
+
   const posts = await getAllPosts();
   // Newest edit across all posts: the listing and home page change whenever any post does.
   const latestPostDate = posts.map((post) => post.updatedAt).sort().at(-1);

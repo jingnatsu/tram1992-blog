@@ -1,5 +1,6 @@
 import rehypeShiki from "@shikijs/rehype";
 import type { MDXComponents } from "mdx/types";
+import { cacheLife, cacheTag } from "next/cache";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import Link from "next/link";
 import type { ComponentProps } from "react";
@@ -64,7 +65,11 @@ const components: MDXComponents = {
   a: MdxLink,
 };
 
-export function MdxContent({ source }: { source: string }) {
+export async function MdxContent({ source }: { source: string }) {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("posts");
+
   return (
     <MDXRemote
       source={source}
