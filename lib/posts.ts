@@ -36,12 +36,23 @@ async function fetchJson(path: string): Promise<unknown> {
     return null;
   }
 
-  const res = await fetch(url, {
-    signal: AbortSignal.timeout(5000),
-  });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
-  return await res.json();
+  try {
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(5000),
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
+    return await res.json();
+  } catch (error) {
+    // During `next build`, a throw inside `"use cache"` aborts page prerendering.
+    // Fall back to empty data at build time; at runtime, rethrow so Next.js keeps
+    // the last known good cached entry if background revalidation fails.
+    if (process.env.NEXT_PHASE === "phase-production-build") {
+      console.error(`[posts] failed to fetch ${url} during build:`, error);
+      return null;
+    }
+    throw error;
+  }
 }
 
 async function fetchAllPostsCached(): Promise<PostMeta[]> {
