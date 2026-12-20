@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { HourglassNote } from "@/components/hourglass-quote";
 import { siteConfig } from "@/data/site";
 
 function InlineLink({ href, children }: { href: string; children: ReactNode }) {
@@ -69,7 +70,10 @@ export function Intro() {
 
   return (
     <section aria-labelledby="intro-heading" className="flex flex-col items-center gap-10 md:flex-row md:items-start">
-      <Portrait />
+      <div className="flex shrink-0 flex-col items-center gap-12">
+        <Portrait />
+        <HourglassNote />
+      </div>
       <div className="flex flex-col gap-4">
         {siteConfig.openToWork && <OpenToWorkBadge />}
         <h1 id="intro-heading" className="text-5xl leading-tight sm:text-6xl">

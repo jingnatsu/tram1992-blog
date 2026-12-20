@@ -1,6 +1,7 @@
 import { Interests } from "@/components/home/interests";
 import { Intro } from "@/components/home/intro";
 import { LatestPosts } from "@/components/home/latest-posts";
+import { Reveal } from "@/components/home/reveal";
 import { Skills } from "@/components/home/skills";
 import { Socials } from "@/components/home/socials";
 import { Timeline } from "@/components/home/timeline";
@@ -25,18 +26,40 @@ const personJsonLd = {
   sameAs: siteConfig.socials.map((social) => social.href),
 };
 
+const websiteJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: siteConfig.name,
+  description: siteConfig.description,
+  url: siteConfig.url,
+  inLanguage: "en",
+  author: { "@type": "Person", name: siteConfig.name, url: siteConfig.url },
+};
+
 export default async function HomePage() {
   const latestPosts = await getLatestPosts(3);
 
   return (
     <div className="flex flex-col gap-16 py-8 sm:py-12">
       <JsonLd data={personJsonLd} />
+      <JsonLd data={websiteJsonLd} />
       <Intro />
-      <Interests />
-      <Skills />
-      <Timeline items={timeline} />
-      <LatestPosts posts={latestPosts} />
-      <Socials />
+      {/* Everything below the intro slides in as it scrolls into view, so nothing half-peeks above the fold. */}
+      <Reveal>
+        <Interests />
+      </Reveal>
+      <Reveal>
+        <Skills />
+      </Reveal>
+      <Reveal>
+        <Timeline items={timeline} />
+      </Reveal>
+      <Reveal>
+        <LatestPosts posts={latestPosts} />
+      </Reveal>
+      <Reveal>
+        <Socials />
+      </Reveal>
     </div>
   );
 }

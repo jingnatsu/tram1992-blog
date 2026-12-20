@@ -2,6 +2,10 @@ import "server-only";
 
 import { cache } from "react";
 
+import { type Post, type PostMeta, postMetaSchema, postSchema, slugSchema } from "@/lib/schemas/post";
+
+export type { Post, PostMeta };
+
 /**
  * Posts are written in the tram-1992-bo back office ("Dev blog") and served by
  * its public API. Pages revalidate every REVALIDATE_SECONDS, so new or edited
@@ -9,76 +13,21 @@ import { cache } from "react";
  */
 const REVALIDATE_SECONDS = 60;
 
-export interface PostMeta {
-  slug: string;
-  title: string;
-  /** ISO date string, YYYY-MM-DD */
-  date: string;
-  excerpt: string;
-  tags: string[];
-  readingTimeMinutes: number;
-}
-
-export interface Post extends PostMeta {
-  /** Raw Markdown body */
-  content: string;
-}
-
-function isLowerAlphaNumeric(value: string) {
-  return value.length > 0 && [...value].every((char) =>
-    (char >= "a" && char <= "z") || (char >= "0" && char <= "9")
-  );
-}
-
-function isSlug(value: string) {
-  return value.split("-").every(isLowerAlphaNumeric);
-}
-
-function isDate(value: string) {
-  const [year, month, day] = value.split("-");
-  return (
-    year?.length === 4 &&
-    month?.length === 2 &&
-    day?.length === 2 &&
-    [year, month, day].every((part) => part !== undefined && [...part].every((char) => char >= "0" && char <= "9"))
-  );
-}
-
 function apiUrl(path: string) {
   const base = process.env.BLOG_API_URL?.replace(/\/$/, "");
   if (!base) return null;
   return `${base}/api/dev-posts${path}`;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
 /** Validates one item from the API; returns null (and logs) for malformed data. */
 function toPostMeta(value: unknown): PostMeta | null {
-  if (!isRecord(value)) return null;
-  const { slug, title, date, excerpt, tags, readingTimeMinutes } = value;
-
-  if (
-    typeof slug !== "string" ||
-    !isSlug(slug) ||
-    typeof title !== "string" ||
-    typeof date !== "string" ||
-    !isDate(date)
-  ) {
+  const parsed = postMetaSchema.safeParse(value);
+  if (!parsed.success) {
+    const slug = typeof value === "object" && value !== null && "slug" in value ? value.slug : undefined;
     console.warn("[posts] skipping malformed post from API:", slug);
     return null;
   }
-
-  return {
-    slug,
-    title,
-    date,
-    excerpt: typeof excerpt === "string" ? excerpt : "",
-    tags: Array.isArray(tags) ? tags.filter((t): t is string => typeof t === "string") : [],
-    readingTimeMinutes:
-      typeof readingTimeMinutes === "number" && readingTimeMinutes > 0 ? readingTimeMinutes : 1,
-  };
+  return parsed.data;
 }
 
 async function fetchJson(path: string): Promise<unknown> {
@@ -90,6 +39,7 @@ async function fetchJson(path: string): Promise<unknown> {
 
   try {
     const res = await fetch(url, {
+      signal: AbortSignal.timeout(5000),
       next: { revalidate: REVALIDATE_SECONDS, tags: ["posts"] },
     });
     if (res.status === 404) return null;
@@ -118,11 +68,11 @@ export async function getLatestPosts(count = 3): Promise<PostMeta[]> {
 }
 
 export const getPostBySlug = cache(async (slug: string): Promise<Post | null> => {
-  if (!isSlug(slug)) return null;
+  if (!slugSchema.safeParse(slug).success) return null;
 
   const data = await fetchJson(`/${slug}`);
-  const meta = toPostMeta(data);
-  if (!meta || !isRecord(data) || typeof data.content !== "string") return null;
+  const parsed = postSchema.safeParse(data);
+  if (!parsed.success) return null;
 
-  return { ...meta, content: data.content };
+  return parsed.data;
 });

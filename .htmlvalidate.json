@@ -7,9 +7,17 @@
     "no-inline-style": "off",
     "valid-id": "off",
     "void-style": "off",
+    "long-title": "warn",
     "heading-level": "error",
     "unique-landmark": "error",
     "prefer-native-element": "error",
-    "no-redundant-role": "error"
+    "no-redundant-role": "error",
+    "input-missing-label": "error",
+    "no-missing-references": "error",
+    "missing-doctype": "error",
+    "no-unknown-elements": "error",
+    "no-multiple-main": "error",
+    "empty-heading": "error",
+    "prefer-button": "error"
   }
 }
