@@ -10,9 +10,6 @@ import { siteConfig } from "@/data/site";
 import { timeline } from "@/data/timeline";
 import { getLatestPosts } from "@/lib/posts";
 
-// Re-fetch the latest posts from the back office at most once a minute.
-export const revalidate = 60;
-
 const personJsonLd = {
   "@context": "https://schema.org",
   "@type": "Person",

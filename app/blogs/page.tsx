@@ -9,8 +9,6 @@ import { getAllPosts } from "@/lib/posts";
 
 import { blogDescription } from "./description";
 
-export const revalidate = 60;
-
 const description = blogDescription;
 const blogUrl = `${siteConfig.url}/blogs`;
 

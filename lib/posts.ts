@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cache } from "react";
+import { cacheLife, cacheTag } from "next/cache";
 
 import { type Post, type PostMeta, postMetaSchema, postSchema, slugSchema } from "@/lib/schemas/post";
 
@@ -8,10 +8,9 @@ export type { Post, PostMeta };
 
 /**
  * Posts are written in the tram-1992-bo back office ("Dev blog") and served by
- * its public API. Pages revalidate every REVALIDATE_SECONDS, so new or edited
- * posts show up without a redeploy.
+ * its public API. Cached functions revalidate on the "minutes" profile (60s)
+ * or immediately when the "posts" tag is invalidated.
  */
-const REVALIDATE_SECONDS = 60;
 
 function apiUrl(path: string) {
   const base = process.env.BLOG_API_URL?.replace(/\/$/, "");
@@ -40,20 +39,27 @@ async function fetchJson(path: string): Promise<unknown> {
   try {
     const res = await fetch(url, {
       signal: AbortSignal.timeout(5000),
-      next: { revalidate: REVALIDATE_SECONDS, tags: ["posts"] },
     });
     if (res.status === 404) return null;
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
     return await res.json();
   } catch (error) {
-    // Keep the site up if the back office is unreachable.
-    console.error(`[posts] failed to fetch ${url}:`, error);
-    return null;
+    // During `next build`, a throw inside `"use cache"` aborts page prerendering.
+    // Fall back to empty data at build time; at runtime, rethrow so Next.js keeps
+    // the last known good cached entry if background revalidation fails.
+    if (process.env.NEXT_PHASE === "phase-production-build") {
+      console.error(`[posts] failed to fetch ${url} during build:`, error);
+      return null;
+    }
+    throw error;
   }
 }
 
-/** All published posts (without content), newest first. */
-export const getAllPosts = cache(async (): Promise<PostMeta[]> => {
+async function fetchAllPostsCached(): Promise<PostMeta[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("posts");
+
   const data = await fetchJson("");
   if (!Array.isArray(data)) return [];
 
@@ -61,18 +67,43 @@ export const getAllPosts = cache(async (): Promise<PostMeta[]> => {
     .map(toPostMeta)
     .filter((post): post is PostMeta => post !== null)
     .sort((a, b) => b.date.localeCompare(a.date));
-});
-
-export async function getLatestPosts(count = 3): Promise<PostMeta[]> {
-  return (await getAllPosts()).slice(0, count);
 }
 
-export const getPostBySlug = cache(async (slug: string): Promise<Post | null> => {
-  if (!slugSchema.safeParse(slug).success) return null;
+async function fetchPostBySlugCached(slug: string): Promise<Post | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("posts");
 
   const data = await fetchJson(`/${slug}`);
   const parsed = postSchema.safeParse(data);
   if (!parsed.success) return null;
 
   return parsed.data;
-});
+}
+
+/** All published posts (without content), newest first. */
+export async function getAllPosts(): Promise<PostMeta[]> {
+  try {
+    return await fetchAllPostsCached();
+  } catch (error) {
+    // Keep the site up if the back office is unreachable and no cached entry exists.
+    console.error("[posts] failed to fetch all posts:", error);
+    return [];
+  }
+}
+
+export async function getLatestPosts(count = 3): Promise<PostMeta[]> {
+  return (await getAllPosts()).slice(0, count);
+}
+
+export async function getPostBySlug(slug: string): Promise<Post | null> {
+  if (!slugSchema.safeParse(slug).success) return null;
+
+  try {
+    return await fetchPostBySlugCached(slug);
+  } catch (error) {
+    // Keep the site up if the back office is unreachable and no cached entry exists.
+    console.error(`[posts] failed to fetch post "${slug}":`, error);
+    return null;
+  }
+}
