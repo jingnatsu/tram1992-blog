@@ -52,9 +52,9 @@ function PostPageFallback() {
   return (
     <div className="pt-2 pb-8 sm:pt-4 sm:pb-12">
       <div className="space-y-4">
-        <div className="h-5 w-24 animate-pulse rounded-sm bg-muted" />
-        <div className="h-12 w-3/4 animate-pulse rounded-sm bg-muted" />
-        <div className="h-4 w-40 animate-pulse rounded-sm bg-muted" />
+        <div className="h-5 w-24 rounded-sm bg-muted motion-safe:animate-pulse" />
+        <div className="h-12 w-3/4 rounded-sm bg-muted motion-safe:animate-pulse" />
+        <div className="h-4 w-40 rounded-sm bg-muted motion-safe:animate-pulse" />
       </div>
     </div>
   );

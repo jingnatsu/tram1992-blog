@@ -36,22 +36,15 @@ async function fetchJson(path: string): Promise<unknown> {
     return null;
   }
 
-  try {
-    const res = await fetch(url, {
-      signal: AbortSignal.timeout(5000),
-    });
-    if (res.status === 404) return null;
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.json();
-  } catch (error) {
-    // Keep the site up if the back office is unreachable.
-    console.error(`[posts] failed to fetch ${url}:`, error);
-    return null;
-  }
+  const res = await fetch(url, {
+    signal: AbortSignal.timeout(5000),
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
+  return await res.json();
 }
 
-/** All published posts (without content), newest first. */
-export async function getAllPosts(): Promise<PostMeta[]> {
+async function fetchAllPostsCached(): Promise<PostMeta[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("posts");
@@ -65,20 +58,41 @@ export async function getAllPosts(): Promise<PostMeta[]> {
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-export async function getLatestPosts(count = 3): Promise<PostMeta[]> {
-  return (await getAllPosts()).slice(0, count);
-}
-
-export async function getPostBySlug(slug: string): Promise<Post | null> {
+async function fetchPostBySlugCached(slug: string): Promise<Post | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag("posts");
-
-  if (!slugSchema.safeParse(slug).success) return null;
 
   const data = await fetchJson(`/${slug}`);
   const parsed = postSchema.safeParse(data);
   if (!parsed.success) return null;
 
   return parsed.data;
+}
+
+/** All published posts (without content), newest first. */
+export async function getAllPosts(): Promise<PostMeta[]> {
+  try {
+    return await fetchAllPostsCached();
+  } catch (error) {
+    // Keep the site up if the back office is unreachable and no cached entry exists.
+    console.error("[posts] failed to fetch all posts:", error);
+    return [];
+  }
+}
+
+export async function getLatestPosts(count = 3): Promise<PostMeta[]> {
+  return (await getAllPosts()).slice(0, count);
+}
+
+export async function getPostBySlug(slug: string): Promise<Post | null> {
+  if (!slugSchema.safeParse(slug).success) return null;
+
+  try {
+    return await fetchPostBySlugCached(slug);
+  } catch (error) {
+    // Keep the site up if the back office is unreachable and no cached entry exists.
+    console.error(`[posts] failed to fetch post "${slug}":`, error);
+    return null;
+  }
 }

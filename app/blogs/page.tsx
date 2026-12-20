@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { cacheLife, cacheTag } from "next/cache";
 import { Suspense } from "react";
 
 import { BlogList, BlogListFallback } from "@/components/blog/blog-list";
@@ -33,10 +32,6 @@ export const metadata: Metadata = {
 };
 
 export default async function BlogsPage() {
-  "use cache";
-  cacheLife("minutes");
-  cacheTag("posts");
-
   const posts = await getAllPosts();
 
   const blogJsonLd = {

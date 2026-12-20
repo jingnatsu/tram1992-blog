@@ -1,5 +1,3 @@
-import { cacheLife, cacheTag } from "next/cache";
-
 import { Interests } from "@/components/home/interests";
 import { Intro } from "@/components/home/intro";
 import { LatestPosts } from "@/components/home/latest-posts";
@@ -36,10 +34,6 @@ const websiteJsonLd = {
 };
 
 export default async function HomePage() {
-  "use cache";
-  cacheLife("minutes");
-  cacheTag("posts");
-
   const latestPosts = await getLatestPosts(3);
 
   return (
