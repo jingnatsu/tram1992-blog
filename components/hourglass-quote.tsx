@@ -84,14 +84,14 @@ function Hourglass({ progress, flipping }: { progress: number; flipping: boolean
             strokeWidth="2"
             strokeLinecap="round"
             strokeDasharray="1.5 2.5"
-            className="animate-sand-fall stroke-[#e2b25a] dark:stroke-[#e9c67a]"
+            className="animate-sand-fall stroke-[#e2b25a] motion-reduce:animate-none dark:stroke-[#e9c67a]"
           />
           <g transform={`translate(60 ${pileTopY})`} className="fill-[#e2b25a] dark:fill-[#e9c67a]">
             {GRAINS.map((grain) => (
               <circle
                 key={grain.dx}
                 r="1.1"
-                className="animate-grain-hop"
+                className="animate-grain-hop motion-reduce:animate-none"
                 style={{ "--dx": grain.dx, animationDelay: grain.delay } as CSSProperties}
               />
             ))}
@@ -413,17 +413,15 @@ function noteQuoteSize(text: string) {
   return "text-2xl leading-tight text-balance";
 }
 
-export function HourglassNote({ className }: { className?: string }) {
+export function HourglassNote() {
   const { reduceMotion, progress, clock, flipping, quoteIndex } = useHourglassClock();
 
   return (
     <LazyMotion features={domAnimation} strict>
       <aside
         aria-label="Quote of the minute"
-        className={cn(
-          "sketch relative flex h-68 flex-col items-center gap-3 px-4 pt-6 pb-4 text-center [--sketch-bg:var(--note)] drop-shadow-[2px_3px_0_rgb(0_0_0/0.08)]",
-          className
-        )}
+        // Fills the empty space under the photo; on phones the column stacks, so it is hidden there.
+        className="sketch relative hidden h-68 w-52 -rotate-2 flex-col items-center gap-3 px-4 pt-6 pb-4 text-center [--sketch-bg:var(--note)] drop-shadow-[2px_3px_0_rgb(0_0_0/0.08)] md:flex"
       >
         {/* Tape */}
         <span

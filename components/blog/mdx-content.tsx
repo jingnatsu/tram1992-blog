@@ -6,8 +6,19 @@ import type { ComponentProps } from "react";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 
+const SAFE_EXTERNAL_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
+
+function isSafeExternalHref(href: string): boolean {
+  try {
+    const parsed = new URL(href);
+    return SAFE_EXTERNAL_PROTOCOLS.has(parsed.protocol);
+  } catch {
+    return false;
+  }
+}
+
 function MdxLink({ href = "", children, ...props }: ComponentProps<"a">) {
-  if (href.startsWith("/")) {
+  if (href.startsWith("/") && !href.startsWith("//")) {
     return (
       <Link href={href} {...props}>
         {children}
@@ -20,6 +31,9 @@ function MdxLink({ href = "", children, ...props }: ComponentProps<"a">) {
         {children}
       </a>
     );
+  }
+  if (!isSafeExternalHref(href)) {
+    return <span>{children}</span>;
   }
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" {...props}>
