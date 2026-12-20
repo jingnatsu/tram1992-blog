@@ -16,6 +16,10 @@ export async function SiteFooter() {
         <Link href="/blogs" className="hl-link plain">
           Blog
         </Link>
+        <a href={siteConfig.tramUrl} target="_blank" rel="noopener noreferrer" className="hl-link plain">
+          Trạm 1992
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
         <a href={`mailto:${siteConfig.email}`} className="hl-link alt plain">
           Email
         </a>
